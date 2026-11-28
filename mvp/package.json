@@ -1,0 +1,11 @@
+{
+  "name": "smart-emobility-hub-mvp",
+  "version": "1.0.0",
+  "description": "Smart E-Mobility Hub Functional MVP (HCMUT CO3001 Software Engineering)",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node tests/mvp.test.mjs",
+    "start": "python server.py"
+  }
+}
