@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Smart E-Mobility Hub — HCMUT Campus Mobility Network</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=1fbc7b7d" />
+</head>
+<body>
+  <!-- thanh điều hướng bên trái -->
+  <aside class="sidebar">
+    <div class="brand-header">
+      <div class="brand-logo">BK</div>
+      <div class="brand-title">
+        <h1>HCMUT E-Mobility</h1>
+        <p>Campus Hub System</p>
+      </div>
+    </div>
+
+    <div class="role-switcher-box">
+      <label>Role</label>
+      <div class="role-pills" id="role-pills"></div>
+    </div>
+
+    <div class="nav-section-label">Navigation</div>
+    <ul class="nav-list" id="nav-list"></ul>
+
+    <div class="sidebar-footer">
+      <div><strong>Campuses:</strong> Q.10 &amp; Dĩ An</div>
+      <div><strong>Status:</strong> 4 hubs online</div>
+    </div>
+  </aside>
+
+  <!-- vùng nội dung chính -->
+  <main class="main-content">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h2 id="topbar-title">Campus Hubs</h2>
+        <p id="topbar-sub">Live parking, bikes &amp; chargers</p>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-sm btn-outline" id="topbar-qr-btn" type="button" onclick="window.appUI.openQrScannerDialog('scan')" title="Open QR Pass & Gate Scanner" style="display:none;">
+          Scan QR
+        </button>
+        <button class="btn btn-sm btn-outline" id="topbar-viewmode" onclick="window.appUI.toggleViewMode()" title="Toggle between Mobile App Frame and Desktop Full-Width View">
+          Mobile Frame
+        </button>
+        <div class="wallet-pill" id="topbar-wallet">Ví BKPay: 285,000 VND</div>
+        <div class="user-chip" id="topbar-user">Nguyễn Văn A (2348192)</div>
+      </div>
+    </header>
+
+    <div id="toast-banner" class="toast-banner"></div>
+
+    <section class="screen-canvas" id="screen-canvas"></section>
+  </main>
+
+  <dialog id="qr-hub-dialog" class="qr-dialog" closedby="any" aria-labelledby="qr-dialog-title"></dialog>
+
+  <script src="app.bundle.js?v=1fbc7b7d"></script>
+</body>
+</html>
