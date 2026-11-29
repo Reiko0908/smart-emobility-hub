@@ -176,17 +176,19 @@ export class InMemoryRepository {
     this.parkingReservations = [
       new ParkingReservation({
         id: 'RES-1001',
-        userId: 'USR-STU-01',
-        userName: 'Nguyễn Văn A',
+        userId: 'USR-STU-02',
+        userName: 'Trần Thị B',
         hubId: 'HUB-LTK-A1',
         hubName: 'Cổng A1 Lý Thường Kiệt Hub',
         slotCode: 'A1-P08',
-        vehiclePlate: '59-X3 453.04',
-        startTime: '2026-11-14T07:30',
-        endTime: '2026-11-14T11:30',
+        vehiclePlate: '60-B1 453.04',
+        startTime: '2026-11-13T07:30',
+        endTime: '2026-11-13T11:30',
         estimatedFee: 10000,
-        state: ParkingReservationState.CONFIRMED,
-        qrToken: 'QR-BKHCM-RES1001'
+        state: ParkingReservationState.COMPLETED,
+        qrToken: 'QR-BKHCM-RES1001',
+        checkedInAt: '2026-11-13T07:33:00Z',
+        checkedOutAt: '2026-11-13T11:20:00Z'
       }),
       new ParkingReservation({
         id: 'RES-1002',
@@ -209,8 +211,8 @@ export class InMemoryRepository {
     this.chargingRequests = [
       new ChargingRequest({
         id: 'CHG-2001',
-        userId: 'USR-STU-01',
-        userName: 'Nguyễn Văn A',
+        userId: 'USR-STU-77',
+        userName: 'Đỗ Gia H (2310845)',
         hubId: 'HUB-LTK-A1',
         hubName: 'Cổng A1 Lý Thường Kiệt Hub',
         chargerId: 'CHG-LTK-A1-04',

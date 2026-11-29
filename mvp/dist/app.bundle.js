@@ -1144,17 +1144,19 @@ class InMemoryRepository {
     this.parkingReservations = [
       new ParkingReservation({
         id: 'RES-1001',
-        userId: 'USR-STU-01',
-        userName: 'Nguyễn Văn A',
+        userId: 'USR-STU-02',
+        userName: 'Trần Thị B',
         hubId: 'HUB-LTK-A1',
         hubName: 'Cổng A1 Lý Thường Kiệt Hub',
         slotCode: 'A1-P08',
-        vehiclePlate: '59-X3 453.04',
-        startTime: '2026-11-14T07:30',
-        endTime: '2026-11-14T11:30',
+        vehiclePlate: '60-B1 453.04',
+        startTime: '2026-11-13T07:30',
+        endTime: '2026-11-13T11:30',
         estimatedFee: 10000,
-        state: ParkingReservationState.CONFIRMED,
-        qrToken: 'QR-BKHCM-RES1001'
+        state: ParkingReservationState.COMPLETED,
+        qrToken: 'QR-BKHCM-RES1001',
+        checkedInAt: '2026-11-13T07:33:00Z',
+        checkedOutAt: '2026-11-13T11:20:00Z'
       }),
       new ParkingReservation({
         id: 'RES-1002',
@@ -1177,8 +1179,8 @@ class InMemoryRepository {
     this.chargingRequests = [
       new ChargingRequest({
         id: 'CHG-2001',
-        userId: 'USR-STU-01',
-        userName: 'Nguyễn Văn A',
+        userId: 'USR-STU-77',
+        userName: 'Đỗ Gia H (2310845)',
         hubId: 'HUB-LTK-A1',
         hubName: 'Cổng A1 Lý Thường Kiệt Hub',
         chargerId: 'CHG-LTK-A1-04',
@@ -3892,6 +3894,16 @@ class SmartMobilityAppUI {
     this.selectedCampus = 'CAMPUS_1'; // cơ sở đang chọn
     this.campusFilter = 'CAMPUS_1'; // bộ lọc cơ sở
     this.selectedHubId = 'HUB-LTK-A1';
+    this.pkMode = 'PARKING_ONLY';
+    this.pkPlate = '59-X3 245.30';
+    this.pkStart = '2026-11-14T13:00';
+    this.pkEnd = '2026-11-14T17:00';
+    this.chgModel = 'VinFast Feliz S (3.5 kWh)';
+    this.chgCur = 28;
+    this.chgTgt = 90;
+    this.chgDep = '2026-11-14T11:00';
+    this.chgRate = '3.3';
+    this.chargingViewFilter = 'MINE';
     this.simTargetHubId = 'HUB-LTK-B4';
     this.simSurge = '1.35';
     this.showPassword = false;
@@ -4010,6 +4022,16 @@ class SmartMobilityAppUI {
 
   formatDateTimeShort(isoStr) {
     const raw = String(isoStr || '');
+    if (raw.endsWith('Z')) {
+      const d = new Date(raw);
+      if (!isNaN(d.getTime())) {
+        const day = d.getDate();
+        const monthName = SHORT_MONTHS[d.getMonth()] || String(d.getMonth() + 1);
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        return `${day} ${monthName}, ${hh}:${mm}`;
+      }
+    }
     const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2})/);
     if (!match) return this.escapeHtml(raw.slice(0, 16).replace('T', ' '));
     const day = Number(match[3]);
@@ -4253,6 +4275,16 @@ class SmartMobilityAppUI {
     this.selectedCampus = 'CAMPUS_1';
     this.campusFilter = 'CAMPUS_1';
     this.selectedHubId = 'HUB-LTK-A1';
+    this.pkMode = 'PARKING_ONLY';
+    this.pkPlate = '59-X3 245.30';
+    this.pkStart = '2026-11-14T13:00';
+    this.pkEnd = '2026-11-14T17:00';
+    this.chgModel = 'VinFast Feliz S (3.5 kWh)';
+    this.chgCur = 28;
+    this.chgTgt = 90;
+    this.chgDep = '2026-11-14T11:00';
+    this.chgRate = '3.3';
+    this.chargingViewFilter = 'MINE';
     this.simTargetHubId = 'HUB-LTK-B4';
     this.simSurge = '1.35';
     this.showPassword = false;
@@ -4987,6 +5019,14 @@ class SmartMobilityAppUI {
   renderSCR03(state) {
     const sortedHubs = this.getHubsForActiveSelection(state);
     const selectedHub = sortedHubs.find((h) => h.id === this.selectedHubId) || sortedHubs[0];
+    const startMs = new Date(this.pkStart).getTime();
+    const endMs = new Date(this.pkEnd).getTime();
+    const estHours = Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs
+      ? Math.max(1, Math.ceil((endMs - startMs) / (1000 * 60 * 60)))
+      : 4;
+    const estParkingVnd = Math.max(2500, estHours * state.tariffPolicy.parkingPerHourVnd);
+    const estChargingVnd = Math.round(1.75 * state.tariffPolicy.chargingPerKwhOffPeakVnd);
+    const estCombinedVnd = estParkingVnd + estChargingVnd;
     return `
       <div class="grid-2">
         <div class="card left-stripe-blue">
@@ -5008,27 +5048,38 @@ class SmartMobilityAppUI {
             </div>
             <div class="form-group">
               <label for="pk-mode">Type</label>
-              <select id="pk-mode">
-                <option value="PARKING_ONLY" selected>Parking Only</option>
-                <option value="PARKING_AND_CHARGING">Parking + EV Charging</option>
+              <select id="pk-mode" onchange="window.appUI.pkMode = this.value; window.appUI.renderScreen()">
+                <option value="PARKING_ONLY" ${this.pkMode !== 'PARKING_AND_CHARGING' ? 'selected' : ''}>Parking Only</option>
+                <option value="PARKING_AND_CHARGING" ${this.pkMode === 'PARKING_AND_CHARGING' ? 'selected' : ''}>Parking + EV Charging</option>
               </select>
             </div>
             <div class="form-group">
               <label for="pk-plate">License Plate</label>
-              <input type="text" id="pk-plate" value="59-X3 245.30" placeholder="e.g., 59-X3 453.04" />
+              <input type="text" id="pk-plate" value="${this.escapeHtml(this.pkPlate)}" oninput="window.appUI.pkPlate = this.value" placeholder="e.g., 59-X3 453.04" />
             </div>
             <div class="form-group">
               <label for="pk-start">Arrival</label>
-              <input type="datetime-local" id="pk-start" value="2026-11-14T13:00" />
+              <input type="datetime-local" id="pk-start" value="${this.escapeHtml(this.pkStart)}" onchange="window.appUI.pkStart = this.value; window.appUI.renderScreen()" />
             </div>
             <div class="form-group">
               <label for="pk-end">Departure</label>
-              <input type="datetime-local" id="pk-end" value="2026-11-14T17:00" />
+              <input type="datetime-local" id="pk-end" value="${this.escapeHtml(this.pkEnd)}" onchange="window.appUI.pkEnd = this.value; window.appUI.renderScreen()" />
             </div>
           </div>
           <button type="button" class="btn btn-primary btn-block" onclick="window.appUI.handleCreateParkingReservation()">
-            Book Slot (${state.tariffPolicy.parkingPerHourVnd.toLocaleString()} VND/hr)
+            ${
+              this.pkMode === 'PARKING_AND_CHARGING'
+                ? `Book Slot + Charger (${estCombinedVnd.toLocaleString()} VND)`
+                : `Book Slot (${estParkingVnd.toLocaleString()} VND)`
+            }
           </button>
+          <div class="item-sub" style="margin-top:8px; text-align:center;">
+            ${
+              this.pkMode === 'PARKING_AND_CHARGING'
+                ? `Parking ${estParkingVnd.toLocaleString()} VND (${estHours}h) + est. EV charge ${estChargingVnd.toLocaleString()} VND`
+                : `${state.tariffPolicy.parkingPerHourVnd.toLocaleString()} VND/hr × ${estHours}h`
+            }
+          </div>
         </div>
 
         <div class="card left-stripe-rose">
@@ -5053,12 +5104,20 @@ class SmartMobilityAppUI {
               <span class="kv-val">${selectedHub.returnBufferSlots} slots (15% kept for returns)</span>
             </div>
             <div class="kv-row">
-              <span class="kv-label">Hold Time</span>
-              <span class="kv-val">15 mins after arrival time</span>
+              <span class="kv-label">Late Arrival</span>
+              <span class="kv-val">Held 15 mins after arrival, then released</span>
             </div>
             <div class="kv-row">
-              <span class="kv-label">Rate</span>
+              <span class="kv-label">Overstay</span>
+              <span class="kv-val">2x hourly rate after departure time</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-label">Parking Rate</span>
               <span class="kv-val">${state.tariffPolicy.parkingPerHourVnd.toLocaleString()} VND / hour</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-label">EV Charge Add-on</span>
+              <span class="kv-val">${state.tariffPolicy.chargingPerKwhOffPeakVnd.toLocaleString()} VND / kWh (billed separately)</span>
             </div>
             <div class="kv-row">
               <span class="kv-label">Cancellation</span>
@@ -5100,6 +5159,10 @@ class SmartMobilityAppUI {
 
   // scr-04: thẻ qua cổng và quét qr check-in / check-out
   renderSCR04(state) {
+    const visiblePasses =
+      state.currentUser.role === 'OPERATOR'
+        ? state.parkingReservations
+        : state.parkingReservations.filter((r) => r.userId === state.currentUser.id);
     return `
       <div class="section-header-bar">
         <h3 class="section-heading-title">Gate Passes</h3>
@@ -5107,25 +5170,29 @@ class SmartMobilityAppUI {
           <button type="button" class="btn btn-sm btn-outline" onclick="window.appUI.handleExpireParkingHolds()">
             Check Expired
           </button>
-          <button type="button" class="btn btn-sm btn-outline" onclick="window.appUI.openQrScannerDialog('scan', 'parking')">
-            ${UI_ICONS.qrScan}<span>Scan QR</span>
-          </button>
           <button type="button" class="btn btn-sm btn-primary" onclick="window.appUI.navigate('SCR-03')">+ Book</button>
         </div>
       </div>
 
+      ${
+        visiblePasses.length === 0
+          ? `<div class="card"><div class="item-sub">No parking passes yet. Click + Book to reserve a slot.</div></div>`
+          : `
       <div class="stack-list">
-        ${state.parkingReservations
-          .map(
-            (r) => `
+        ${visiblePasses
+          .map((r) => {
+            const linkedChg = r.chargingRequestId
+              ? state.chargingRequests.find((c) => c.id === r.chargingRequestId)
+              : null;
+            return `
           <div class="item-card ${r.state === 'ACTIVE' || r.state === 'CONFIRMED' ? 'left-stripe-blue' : 'left-stripe-rose'}">
             <div class="item-card-top">
               <div>
                 <div class="item-title">${this.escapeHtml(r.hubName)}</div>
                 ${this.renderMetaRow([
-                  'Reservation',
+                  r.state === 'CONFIRMED' ? 'Not entered yet' : r.state === 'ACTIVE' ? 'Parked inside' : 'Past pass',
                   `<span class="code-chip">${this.escapeHtml(r.id)}</span>`,
-                  r.includeCharging ? `<span class="code-chip">EV Charge: ${this.escapeHtml(r.chargingRequestId || 'Linked')}</span>` : ''
+                  r.includeCharging ? `<span class="code-chip">EV: ${this.escapeHtml(r.chargingRequestId || 'Linked')}</span>` : ''
                 ])}
               </div>
               <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
@@ -5153,10 +5220,10 @@ class SmartMobilityAppUI {
                 aria-label="Open full-size QR code for gate pass ${this.escapeHtml(r.id)}"
               >
                 ${this.buildQrSvg(r.qrToken, 68)}
-                <span class="qr-thumb-caption">Tap QR</span>
+                <span class="qr-thumb-caption">Zoom</span>
               </button>
               <div class="qr-pass-info">
-                <div style="font-size:0.625rem; text-transform:uppercase; letter-spacing:0.04em; color:var(--cocoa-muted); font-weight:700;">Gate QR Token</div>
+                <div style="font-size:0.625rem; text-transform:uppercase; letter-spacing:0.04em; color:var(--cocoa-muted); font-weight:700;">Gate QR Pass</div>
                 <div class="qr-token-line">
                   <code id="qr-tok-${this.escapeHtml(r.id)}" class="mono" style="font-size:0.8125rem; font-weight:700; color:var(--bk-blue);">${this.escapeHtml(r.qrToken)}</code>
                   <span class="copy-wrap">
@@ -5168,7 +5235,11 @@ class SmartMobilityAppUI {
                   </span>
                 </div>
                 <div style="margin-top:6px; font-size:0.75rem; color:var(--cocoa-brown);">
-                  Deposit: <strong class="num-tabular" style="color:var(--burgundy);">${r.estimatedFee.toLocaleString()} VND</strong>
+                  ${
+                    linkedChg
+                      ? `Parking: <strong class="num-tabular" style="color:var(--burgundy);">${r.estimatedFee.toLocaleString()} VND</strong> + EV: <strong class="num-tabular" style="color:var(--bk-blue);">${linkedChg.estimatedCost.toLocaleString()} VND</strong>`
+                      : `Parking fee: <strong class="num-tabular" style="color:var(--burgundy);">${r.estimatedFee.toLocaleString()} VND</strong>`
+                  }
                 </div>
               </div>
             </div>
@@ -5180,35 +5251,28 @@ class SmartMobilityAppUI {
                   <button type="button" class="btn btn-sm btn-outline" onclick="window.appUI.openQrPassDialog('parking', '${this.escapeHtml(r.id)}')">
                     ${UI_ICONS.qrCode}<span>Show QR</span>
                   </button>
-                  <button type="button" class="btn btn-sm btn-primary" onclick="window.appUI.handleParkingCheckIn('${r.id}')">Check In</button>
+                  <button type="button" class="btn btn-sm btn-primary" onclick="window.appUI.handleParkingCheckIn('${r.id}')">Check In (Enter)</button>
                 </div>
                 <div class="action-row-2" style="margin-top:6px;">
-                  <button type="button" class="btn btn-sm btn-outline" onclick="window.appUI.handleSensorMismatch('${r.hubId}', '${r.slotCode}')">Test Sensor Error</button>
+                  <button type="button" class="btn btn-sm btn-outline" onclick="window.appUI.handleSensorMismatch('${r.hubId}', '${r.slotCode}')">Demo: Sensor Error</button>
                   <button type="button" class="btn btn-sm btn-danger" onclick="window.appUI.handleParkingCancel('${r.id}')">Cancel</button>
                 </div>
               `
                 : r.state === 'ACTIVE'
                 ? `
-                <div class="action-row-2" style="margin-top:10px;">
-                  <button type="button" class="btn btn-sm btn-outline" onclick="window.appUI.openQrPassDialog('parking', '${this.escapeHtml(r.id)}')">
-                    ${UI_ICONS.qrCode}<span>Exit QR</span>
-                  </button>
-                  <button type="button" class="btn btn-sm btn-sky" onclick="window.appUI.handleParkingCheckOut('${r.id}')">Check Out</button>
-                </div>
-              `
-                : `
                 <div class="item-card-footer" style="margin-top:10px;">
-                  <button type="button" class="btn btn-sm btn-outline btn-block" onclick="window.appUI.openQrPassDialog('parking', '${this.escapeHtml(r.id)}')">
-                    ${UI_ICONS.qrCode}<span>Receipt QR</span>
-                  </button>
+                  <button type="button" class="btn btn-sm btn-sky btn-block" onclick="window.appUI.handleParkingCheckOut('${r.id}')">Check Out (Leave)</button>
                 </div>
               `
+                : ''
             }
           </div>
-        `
-          )
+        `;
+          })
           .join('')}
       </div>
+      `
+      }
     `;
   }
 
@@ -5279,6 +5343,13 @@ class SmartMobilityAppUI {
   // scr-05: smart ev charging request
   renderSCR05(state) {
     const sortedHubs = this.getHubsForActiveSelection(state);
+    const curSoc = Number(this.chgCur) || 0;
+    const tgtSoc = Number(this.chgTgt) || 0;
+    const rateKw = Number(this.chgRate) || 3.3;
+    const deltaSoc = Math.max(0, tgtSoc - curSoc);
+    const estKwh = Number(((deltaSoc / 100) * 3.5).toFixed(2));
+    const estCost = Math.round(estKwh * state.tariffPolicy.chargingPerKwhOffPeakVnd);
+    const estMins = estKwh > 0 ? Math.max(1, Math.round((estKwh / rateKw) * 60)) : 0;
     return `
       <div class="grid-2">
         <div class="card left-stripe-blue">
@@ -5289,7 +5360,7 @@ class SmartMobilityAppUI {
           <div class="form-grid">
             <div class="form-group">
               <label for="chg-hub">Hub</label>
-              <select id="chg-hub">
+              <select id="chg-hub" onchange="window.appUI.selectedHubId = this.value">
                 ${sortedHubs
                   .map(
                     (h) =>
@@ -5300,32 +5371,39 @@ class SmartMobilityAppUI {
             </div>
             <div class="form-group">
               <label for="chg-model">Vehicle Model</label>
-              <input type="text" id="chg-model" value="VinFast Feliz S (3.5 kWh)" />
+              <input type="text" id="chg-model" value="${this.escapeHtml(this.chgModel)}" oninput="window.appUI.chgModel = this.value" />
             </div>
             <div class="form-group">
               <label for="chg-cur">Current Battery (%)</label>
-              <input type="number" id="chg-cur" value="28" min="5" max="90" />
+              <input type="number" id="chg-cur" value="${curSoc}" min="5" max="90" onchange="window.appUI.chgCur = Number(this.value); window.appUI.renderScreen()" />
             </div>
             <div class="form-group">
               <label for="chg-tgt">Target Battery (%)</label>
-              <input type="number" id="chg-tgt" value="90" min="30" max="100" />
+              <input type="number" id="chg-tgt" value="${tgtSoc}" min="30" max="100" onchange="window.appUI.chgTgt = Number(this.value); window.appUI.renderScreen()" />
             </div>
             <div class="form-group">
               <label for="chg-dep">Departure Time</label>
-              <input type="datetime-local" id="chg-dep" value="2026-11-14T11:00" />
+              <input type="datetime-local" id="chg-dep" value="${this.escapeHtml(this.chgDep)}" onchange="window.appUI.chgDep = this.value" />
             </div>
             <div class="form-group">
               <label for="chg-rate">Charger Power</label>
-              <select id="chg-rate">
-                <option value="2.2">2.2 kW Standard</option>
-                <option value="3.3" selected>3.3 kW Fast</option>
-                <option value="6.6">6.6 kW Rapid</option>
+              <select id="chg-rate" onchange="window.appUI.chgRate = this.value; window.appUI.renderScreen()">
+                <option value="2.2" ${this.chgRate === '2.2' ? 'selected' : ''}>2.2 kW Standard</option>
+                <option value="3.3" ${this.chgRate === '3.3' ? 'selected' : ''}>3.3 kW Fast</option>
+                <option value="6.6" ${this.chgRate === '6.6' ? 'selected' : ''}>6.6 kW Rapid</option>
               </select>
             </div>
           </div>
           <button type="button" class="btn btn-primary btn-block" onclick="window.appUI.handleSubmitCharging()">
-            Book Charger
+            Book Charger (${estCost.toLocaleString()} VND)
           </button>
+          <div class="item-sub" style="margin-top:8px; text-align:center;">
+            ${
+              deltaSoc > 0
+                ? `Est. ${estKwh} kWh (~${estMins} mins at ${rateKw} kW • ${state.tariffPolicy.chargingPerKwhOffPeakVnd.toLocaleString()} VND/kWh)`
+                : 'Target battery must be higher than current battery'
+            }
+          </div>
         </div>
 
         <div class="card left-stripe-rose">
@@ -5369,28 +5447,89 @@ class SmartMobilityAppUI {
       });
       this.activeScreenId = 'SCR-06';
       this.refreshAll();
-      this.showToast(`Charging Request ${req.id} scheduled! Priority Score: ${req.priorityScore} (Laxity: ${req.laxityHours}h).`, 'success');
+      this.showToast(`Booked charger ${req.chargerId} (${req.id}) — est. ${req.estimatedCost.toLocaleString()} VND.`, 'success');
     } catch (err) {
       this.showToast(err.message, 'error');
     }
   }
 
   // scr-06: charging monitor
+  formatPlainChargingNote(c) {
+    const rankMatch = String(c.priorityReason || '').match(/Rank #(\d+)\/(\d+)/i);
+    const prefix = rankMatch ? `Queue #${rankMatch[1]} of ${rankMatch[2]}` : 'Queue order';
+    const bandStart = c.socBand * 5;
+    const bandEnd = bandStart + 4;
+    const reasons = [];
+    if (c.currentSoc < 30) {
+      reasons.push('low battery priority (<30%)');
+    } else {
+      reasons.push(`${bandStart}–${bandEnd}% battery group`);
+    }
+    if (c.laxityHours <= 0.5) {
+      reasons.push('leaving within 30m');
+    }
+    if (c.throttledByGrid) {
+      reasons.push('power reduced (hub busy)');
+    }
+    if (c.cutoffAt80Applied) {
+      reasons.push('capped at 80% (peak)');
+    }
+    return `${prefix}: ${reasons.join(', ')}`;
+  }
+
   renderSCR06(state, isOperatorView = false) {
+    const showAllMode = isOperatorView || state.currentUser.role === 'OPERATOR';
+    const myRequests = state.chargingRequests.filter((c) => c.userId === state.currentUser.id);
+    const visibleRequests = showAllMode || this.chargingViewFilter === 'ALL' ? state.chargingRequests : myRequests;
+
     return `
       <div class="section-header-bar">
-        <h3 class="section-heading-title">Charging Sessions (${state.chargingRequests.length})</h3>
+        <h3 class="section-heading-title">${showAllMode ? `Charging Sessions (${visibleRequests.length})` : 'Charging Queue'}</h3>
         ${
-          isOperatorView
+          showAllMode
             ? ''
             : `<button type="button" class="btn btn-sm btn-primary" onclick="window.appUI.navigate('SCR-05')">+ Book Charger</button>`
         }
       </div>
 
+      ${
+        !showAllMode
+          ? `
+        <div class="explore-filter-header" style="margin-bottom:10px;">
+          <div class="campus-filter-bar" role="tablist" aria-label="Filter charging sessions" style="grid-template-columns: 1fr 1fr;">
+            <button
+              type="button"
+              role="tab"
+              aria-selected="${this.chargingViewFilter === 'MINE'}"
+              class="campus-filter-pill ${this.chargingViewFilter === 'MINE' ? 'active' : ''}"
+              onclick="window.appUI.chargingViewFilter = 'MINE'; window.appUI.renderScreen()"
+            >
+              My Sessions (${myRequests.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="${this.chargingViewFilter === 'ALL'}"
+              class="campus-filter-pill ${this.chargingViewFilter === 'ALL' ? 'active' : ''}"
+              onclick="window.appUI.chargingViewFilter = 'ALL'; window.appUI.renderScreen()"
+            >
+              All Hub Queue (${state.chargingRequests.length})
+            </button>
+          </div>
+        </div>
+      `
+          : ''
+      }
+
+      ${
+        visibleRequests.length === 0
+          ? `<div class="card"><div class="item-sub">You have no charging sessions yet. Book a charger or switch to All Hub Queue to view station activity.</div></div>`
+          : `
       <div class="session-card-grid">
-        ${state.chargingRequests
-          .map(
-            (c) => `
+        ${visibleRequests
+          .map((c) => {
+            const canControl = showAllMode || c.userId === state.currentUser.id;
+            return `
           <div class="item-card left-stripe-blue">
             <div class="item-card-top">
               <div>
@@ -5421,20 +5560,20 @@ class SmartMobilityAppUI {
             </div>
 
             <div class="pill-row" style="margin-top:8px;">
-              <span class="meta-pill"><strong class="num-tabular">${this.formatSlotLabel(c.scheduledSlot)}</strong></span>
-              <span class="meta-pill">Group <strong class="num-tabular">${c.socBand * 5}–${c.socBand * 5 + 4}%</strong></span>
-              <span class="meta-pill">Slack <strong class="num-tabular">${c.laxityHours}h</strong></span>
-              <span class="meta-pill">Score <strong class="num-tabular">${c.priorityScore}/100</strong></span>
-              ${c.throttledByGrid ? `<span class="meta-pill">Throttled</span>` : ''}
-              ${c.cutoffAt80Applied ? `<span class="meta-pill">80% Cap</span>` : ''}
+              <span class="meta-pill">${c.allocatedPowerKw > 0 ? `Power <strong class="num-tabular">${c.allocatedPowerKw} kW</strong>` : 'Waiting for power'}</span>
+              <span class="meta-pill">Time spare <strong class="num-tabular">${c.laxityHours}h</strong></span>
+              ${c.throttledByGrid ? `<span class="meta-pill">Power reduced</span>` : ''}
+              ${c.cutoffAt80Applied ? `<span class="meta-pill">80% peak cap</span>` : ''}
             </div>
 
             <div class="priority-reason-box">
-              ${this.formatRichInlineText(c.priorityReason || 'Standard queue')}
+              ${this.escapeHtml(this.formatPlainChargingNote(c))}
             </div>
 
             ${
-              c.state === 'SCHEDULED' || c.state === 'REQUESTED' || c.state === 'WAITING'
+              !canControl
+                ? ''
+                : c.state === 'SCHEDULED' || c.state === 'REQUESTED' || c.state === 'WAITING'
                 ? `
                 <div class="item-card-footer" style="margin-top:10px;">
                   <button type="button" class="btn btn-sm btn-primary btn-block" onclick="window.appUI.handleStartCharge('${c.id}')">Start Charging</button>
@@ -5456,10 +5595,12 @@ class SmartMobilityAppUI {
                 : ''
             }
           </div>
-        `
-          )
+        `;
+          })
           .join('')}
       </div>
+      `
+      }
     `;
   }
 
@@ -5520,13 +5661,11 @@ class SmartMobilityAppUI {
       <div class="grid-2">
         <div>
           <div class="section-header-bar">
-            <h3 class="section-heading-title">Available Bikes &amp; Scooters</h3>
-            <div style="display:flex; gap:6px; align-items:center;">
-              <button type="button" class="btn btn-sm btn-outline" onclick="window.appUI.openQrScannerDialog('scan', 'rental')">
-                ${UI_ICONS.qrScan}<span>Scan QR</span>
-              </button>
-              <span class="state-badge state-AVAILABLE">${sortedVehicles.filter((v) => v.isReservable(30)).length} Ready</span>
+            <div>
+              <h3 class="section-heading-title">Campus Shared Bikes</h3>
+              <p class="item-sub" style="margin-top:2px;">Pay 30m deposit to unlock; final fare settles on dock return.</p>
             </div>
+            <span class="state-badge state-AVAILABLE">${sortedVehicles.filter((v) => v.isReservable(30)).length} Ready</span>
           </div>
           <div class="stack-list">
             ${sortedVehicles
@@ -5566,9 +5705,9 @@ class SmartMobilityAppUI {
                     ? `
                     <div class="action-row-2" style="margin-top:8px;">
                       <button type="button" class="btn btn-sm btn-outline" onclick="window.appUI.openQrPassDialog('vehicle', '${this.escapeHtml(v.id)}')">
-                        ${UI_ICONS.qrCode}<span>QR Code</span>
+                        ${UI_ICONS.qrCode}<span>Bike QR</span>
                       </button>
-                      <button type="button" class="btn btn-sm btn-primary" onclick="window.appUI.handleRentVehicle('${v.id}')">Unlock (30m)</button>
+                      <button type="button" class="btn btn-sm btn-primary" onclick="window.appUI.handleRentVehicle('${v.id}')">Rent Now (30m)</button>
                     </div>
                   `
                     : ''
@@ -6978,7 +7117,7 @@ class SmartMobilityAppUI {
           <div class="qr-pass-actions" style="margin-top:4px;">
             ${
               vehicle.status === 'AVAILABLE'
-                ? `<button type="button" class="btn btn-primary" onclick="window.appUI.processScannedQrToken('${this.escapeHtml(vehQrToken)}')">Scan & Unlock (${vehicle.ratePer30Min.toLocaleString()} VND / 30m)</button>`
+                ? `<button type="button" class="btn btn-primary" onclick="window.appUI.processScannedQrToken('${this.escapeHtml(vehQrToken)}')">Unlock via QR (${vehicle.ratePer30Min.toLocaleString()} VND / 30m)</button>`
                 : `<span class="state-badge state-ACTIVE">${this.formatStateLabel(vehicle.status)}</span>`
             }
           </div>
