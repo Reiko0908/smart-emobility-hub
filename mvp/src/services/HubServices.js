@@ -17,7 +17,8 @@ import {
   ParkingReservationState,
   ChargingRequestState,
   VehicleRentalState,
-  RedistributionTaskState
+  RedistributionTaskState,
+  DefaultEvChargingConfig
 } from '../domain/enums.js';
 
 // khóa tài nguyên trong bộ nhớ để tránh đặt trùng cùng lúc
@@ -618,11 +619,11 @@ export class ParkingReservationService {
             userId: user.id,
             hubId: hub.id,
             vehicleType: chgCfg.vehicleType || `EV (${vehiclePlate.trim()})`,
-            currentSoc: chgCfg.currentSoc ?? 30,
-            targetSoc: chgCfg.targetSoc ?? 80,
-            batteryCapacityKwh: chgCfg.batteryCapacityKwh ?? 3.5,
+            currentSoc: chgCfg.currentSoc ?? DefaultEvChargingConfig.combinedCurrentSoc,
+            targetSoc: chgCfg.targetSoc ?? DefaultEvChargingConfig.combinedTargetSoc,
+            batteryCapacityKwh: chgCfg.batteryCapacityKwh ?? DefaultEvChargingConfig.batteryCapacityKwh,
             departureTime: chgCfg.departureTime || endTime,
-            maxChargingRateKw: chgCfg.maxChargingRateKw ?? 3.3
+            maxChargingRateKw: chgCfg.maxChargingRateKw ?? DefaultEvChargingConfig.maxChargingRateKw
           });
           reservation.chargingRequestId = linkedChargingReq.id;
         }
@@ -890,9 +891,9 @@ export class SmartChargingSchedulerService {
     vehicleType,
     currentSoc,
     targetSoc,
-    batteryCapacityKwh = 3.5,
+    batteryCapacityKwh = DefaultEvChargingConfig.batteryCapacityKwh,
     departureTime,
-    maxChargingRateKw = 3.3,
+    maxChargingRateKw = DefaultEvChargingConfig.maxChargingRateKw,
     enforce80PercentCutoff = false
   }) {
     const user = this.repo.users.find((u) => u.id === userId);

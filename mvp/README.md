@@ -103,13 +103,13 @@ Expected summary output: `ALL 24/24 TEST SUITES PASSED SUCCESSFULLY!`
    - Click **Sign Out** and select demo card **Nguyễn Văn A (`2348192`)**.
 2. **Campus Hubs & Parking (`SCR-02`, `SCR-03`, `SCR-04`):**
    - Switch between **Cơ sở 1 (Q.10)**, **Cơ sở 2 (Dĩ An)**, and **Tất cả (4)**, then click **Parking** on a hub card.
-   - Select **Parking Only** or **Parking + EV Charging** → click **Book Slot**.
-   - On **Gate Passes (`SCR-04`)**, click **Show QR**, **Check In** → **Check Out**, or click **Test Sensor Error** on a `Confirmed` pass to trigger `Needs Check` + automatic slot reassignment.
+   - Select **Parking Only** or **Parking + EV Charging** → click **Book Slot** (or **Book Slot + Charger**).
+   - On **Gate Passes (`SCR-04`)**, click **Show QR**, **Check In (Enter)** → **Check Out (Leave)**, or click **Demo: Sensor Error** on a `Confirmed` pass to trigger `Needs Check` + automatic slot reassignment.
 3. **EV Charging (`SCR-05`, `SCR-06`):**
    - Open **Book Charger**, enter current/target battery and departure time → click **Book Charger**.
    - In **Charging Queue**, review queue priority order, click **Start Charging**, and test **Report Fault** (safe stop + reassignment) or **Stop & Unplug**.
 4. **Shared Bikes, Issue Report & Wallet (`SCR-07`, `SCR-08`):**
-   - In **Shared Bikes**, click **Unlock (30m)** on an eligible bike (`>= 30%` battery), then click **Return B4-B6 Hub** under **My Rides**.
+   - In **Shared Bikes**, click **Rent Now (30m)** (or **Bike QR** → **Unlock via QR**) on an eligible bike (`>= 30%` battery), then click **Return B4-B6 Hub** under **My Rides**.
    - Scroll down to **Report an Issue**, click **Report Issue** → submit a report.
    - In **Wallet (`SCR-08`)**, test `< 10,000 VND` and `> 10,000,000 VND` validation, click **+100,000 VND**, and inspect transaction entries.
 

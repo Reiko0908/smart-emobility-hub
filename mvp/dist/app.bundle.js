@@ -11,6 +11,14 @@ const UserRole = Object.freeze({
   MAINTENANCE: 'MAINTENANCE'
 });
 
+// thông số pin sạc mặc định dùng chung giữa service và giao diện ước tính giá
+const DefaultEvChargingConfig = Object.freeze({
+  batteryCapacityKwh: 3.5,
+  combinedCurrentSoc: 30,
+  combinedTargetSoc: 80,
+  maxChargingRateKw: 3.3
+});
+
 // 3 vùng trạng thái song song của xe dùng chung (sử dụng, kỹ thuật, năng lượng)
 const VehicleUsageState = Object.freeze({
   AVAILABLE: 'AVAILABLE',
@@ -2022,11 +2030,11 @@ class ParkingReservationService {
             userId: user.id,
             hubId: hub.id,
             vehicleType: chgCfg.vehicleType || `EV (${vehiclePlate.trim()})`,
-            currentSoc: chgCfg.currentSoc ?? 30,
-            targetSoc: chgCfg.targetSoc ?? 80,
-            batteryCapacityKwh: chgCfg.batteryCapacityKwh ?? 3.5,
+            currentSoc: chgCfg.currentSoc ?? DefaultEvChargingConfig.combinedCurrentSoc,
+            targetSoc: chgCfg.targetSoc ?? DefaultEvChargingConfig.combinedTargetSoc,
+            batteryCapacityKwh: chgCfg.batteryCapacityKwh ?? DefaultEvChargingConfig.batteryCapacityKwh,
             departureTime: chgCfg.departureTime || endTime,
-            maxChargingRateKw: chgCfg.maxChargingRateKw ?? 3.3
+            maxChargingRateKw: chgCfg.maxChargingRateKw ?? DefaultEvChargingConfig.maxChargingRateKw
           });
           reservation.chargingRequestId = linkedChargingReq.id;
         }
@@ -2293,9 +2301,9 @@ class SmartChargingSchedulerService {
     vehicleType,
     currentSoc,
     targetSoc,
-    batteryCapacityKwh = 3.5,
+    batteryCapacityKwh = DefaultEvChargingConfig.batteryCapacityKwh,
     departureTime,
-    maxChargingRateKw = 3.3,
+    maxChargingRateKw = DefaultEvChargingConfig.maxChargingRateKw,
     enforce80PercentCutoff = false
   }) {
     const user = this.repo.users.find((u) => u.id === userId);
@@ -5025,7 +5033,10 @@ class SmartMobilityAppUI {
       ? Math.max(1, Math.ceil((endMs - startMs) / (1000 * 60 * 60)))
       : 4;
     const estParkingVnd = Math.max(2500, estHours * state.tariffPolicy.parkingPerHourVnd);
-    const estChargingVnd = Math.round(1.75 * state.tariffPolicy.chargingPerKwhOffPeakVnd);
+    const defaultCombinedKwh =
+      ((DefaultEvChargingConfig.combinedTargetSoc - DefaultEvChargingConfig.combinedCurrentSoc) / 100) *
+      DefaultEvChargingConfig.batteryCapacityKwh;
+    const estChargingVnd = Math.round(defaultCombinedKwh * state.tariffPolicy.chargingPerKwhOffPeakVnd);
     const estCombinedVnd = estParkingVnd + estChargingVnd;
     return `
       <div class="grid-2">
@@ -5148,8 +5159,16 @@ class SmartMobilityAppUI {
       });
       this.activeScreenId = 'SCR-04';
       this.refreshAll();
+      const updatedState = this.controller.getStateSnapshot();
+      const linkedChg = res.chargingRequestId
+        ? updatedState.chargingRequests.find((c) => c.id === res.chargingRequestId)
+        : null;
+      const totalDeducted = res.estimatedFee + (linkedChg ? linkedChg.estimatedCost : 0);
+      const feeSummary = linkedChg
+        ? `Total deducted: ${totalDeducted.toLocaleString()} VND (${res.estimatedFee.toLocaleString()} parking + ${linkedChg.estimatedCost.toLocaleString()} EV).`
+        : `Fee deducted: ${res.estimatedFee.toLocaleString()} VND.`;
       this.showToast(
-        `Reserved slot ${res.slotCode}${res.includeCharging ? ` + Charger (${res.chargingRequestId})` : ''} (${res.id})! Fee deducted: ${res.estimatedFee.toLocaleString()} VND.`,
+        `Reserved slot ${res.slotCode}${res.includeCharging ? ` + Charger (${res.chargingRequestId})` : ''} (${res.id})! ${feeSummary}`,
         'success'
       );
     } catch (err) {
@@ -5345,9 +5364,9 @@ class SmartMobilityAppUI {
     const sortedHubs = this.getHubsForActiveSelection(state);
     const curSoc = Number(this.chgCur) || 0;
     const tgtSoc = Number(this.chgTgt) || 0;
-    const rateKw = Number(this.chgRate) || 3.3;
+    const rateKw = Number(this.chgRate) || DefaultEvChargingConfig.maxChargingRateKw;
     const deltaSoc = Math.max(0, tgtSoc - curSoc);
-    const estKwh = Number(((deltaSoc / 100) * 3.5).toFixed(2));
+    const estKwh = Number(((deltaSoc / 100) * DefaultEvChargingConfig.batteryCapacityKwh).toFixed(2));
     const estCost = Math.round(estKwh * state.tariffPolicy.chargingPerKwhOffPeakVnd);
     const estMins = estKwh > 0 ? Math.max(1, Math.round((estKwh / rateKw) * 60)) : 0;
     return `
@@ -5724,9 +5743,17 @@ class SmartMobilityAppUI {
             <h3 class="section-heading-title">My Rides</h3>
           </div>
           <div class="stack-list">
-            ${state.vehicleRentals
-              .map(
-                (r) => `
+            ${(() => {
+              const visibleRentals =
+                state.currentUser.role === 'OPERATOR'
+                  ? state.vehicleRentals
+                  : state.vehicleRentals.filter((r) => r.userId === state.currentUser.id);
+              if (visibleRentals.length === 0) {
+                return `<div class="card"><div class="item-sub">No bike or scooter rides yet.</div></div>`;
+              }
+              return visibleRentals
+                .map(
+                  (r) => `
               <div class="item-card ${r.state === 'IN_USE' ? 'left-stripe-blue' : 'left-stripe-rose'}">
                 <div class="item-card-top">
                   <div>
@@ -5763,8 +5790,9 @@ class SmartMobilityAppUI {
                 }
               </div>
             `
-              )
-              .join('')}
+                )
+                .join('');
+            })()}
           </div>
         </div>
       </div>
@@ -7074,10 +7102,18 @@ class SmartMobilityAppUI {
     const state = this.controller.getStateSnapshot();
     const { mode, contextType, targetId } = this.qrModalState;
 
+    const showAllPassData = state.currentUser.role === 'OPERATOR' || state.currentUser.role === 'FIELD_STAFF';
+    const visibleReservations = showAllPassData
+      ? state.parkingReservations
+      : state.parkingReservations.filter((r) => r.userId === state.currentUser.id);
+    const visibleRentals = showAllPassData
+      ? state.vehicleRentals
+      : state.vehicleRentals.filter((r) => r.userId === state.currentUser.id);
+
     const reservation =
-      state.parkingReservations.find((r) => r.id === targetId) ||
-      state.parkingReservations.find((r) => r.state === 'CONFIRMED' || r.state === 'ACTIVE') ||
-      state.parkingReservations[0];
+      visibleReservations.find((r) => r.id === targetId) ||
+      visibleReservations.find((r) => r.state === 'CONFIRMED' || r.state === 'ACTIVE') ||
+      visibleReservations[0];
 
     const vehicle =
       state.vehicles.find((v) => v.id === targetId) ||
@@ -7199,9 +7235,9 @@ class SmartMobilityAppUI {
       `;
     }
 
-    const activeRentals = state.vehicleRentals.filter((r) => r.state === 'IN_USE');
-    const pendingRes = state.parkingReservations.filter((r) => r.state === 'CONFIRMED' || r.state === 'ACTIVE');
-    const readyBikes = state.vehicles.filter((v) => v.status === 'AVAILABLE').slice(0, 2);
+    const activeRentals = visibleRentals.filter((r) => r.state === 'IN_USE');
+    const pendingRes = visibleReservations.filter((r) => r.state === 'CONFIRMED' || r.state === 'ACTIVE');
+    const readyBikes = state.vehicles.filter((v) => v.isReservable(30)).slice(0, 2);
 
     const scanTargets = [
       ...pendingRes.map((r) => ({
