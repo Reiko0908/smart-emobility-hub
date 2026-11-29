@@ -15,6 +15,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=DIST_DIR, **kwargs)
 
+    def end_headers(self):
+        # always revalidate, so the browser never runs an old index.html/bundle after `npm run build`
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
 if __name__ == "__main__":
     os.chdir(DIST_DIR)
     with socketserver.TCPServer(("", PORT), Handler) as httpd:

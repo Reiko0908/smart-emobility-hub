@@ -1820,8 +1820,15 @@ class AuthUserService {
     const user = this.repo.users.find((u) => u.id === userId);
     if (!user) throw new Error('User not found.');
     const numAmount = Number(amount);
-    if (isNaN(numAmount) || numAmount < 10000) {
+    if (!Number.isInteger(numAmount)) {
+      throw new Error('Top-up amount must be a whole number of VND.');
+    }
+    if (numAmount < 10000) {
       throw new Error('Minimum top-up amount is 10,000 VND.');
+    }
+    // per-transaction cap, like real e-wallets; also keeps balances far below Number.MAX_SAFE_INTEGER
+    if (numAmount > 10000000) {
+      throw new Error('Maximum top-up amount is 10,000,000 VND per transaction.');
     }
     const newBalance = user.credit(numAmount);
     const txn = {
@@ -5669,8 +5676,8 @@ class SmartMobilityAppUI {
             ])}
           </div>
           <div class="form-group" style="margin-bottom:16px;">
-            <label for="wallet-amount">Top-Up Amount (min 10,000 VND)</label>
-            <input type="number" id="wallet-amount" value="50000" step="10000" />
+            <label for="wallet-amount">Top-Up Amount (10,000 – 10,000,000 VND)</label>
+            <input type="number" id="wallet-amount" value="50000" min="10000" max="10000000" step="10000" />
           </div>
           <div class="action-row-2">
             <button type="button" class="btn btn-primary" onclick="window.appUI.handleTopUp()">Top Up</button>

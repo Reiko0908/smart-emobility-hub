@@ -70,7 +70,7 @@ Expected summary output: `ALL 24/24 TEST SUITES PASSED SUCCESSFULLY!`
 
 | Test ID | Coverage Summary | Expected |
 | :--- | :--- | :--- |
-| **TC-01** | Student login (Campus 1 & 2), account switch, BKPay wallet top-up, reject `< 10,000 VND` | `PASS` |
+| **TC-01** | Student login (Campus 1 & 2), account switch, BKPay wallet top-up, reject `< 10,000 VND`, `> 10,000,000 VND`, decimals and non-numeric/`Infinity` input | `PASS` |
 | **TC-02** | Parking booking lifecycle (`CONFIRMED -> ACTIVE -> COMPLETED`), overlapping plate conflict, reject cancel after check-in | `PASS` |
 | **TC-03** | Smart EV charging request, laxity/priority calculation, session start and completion | `PASS` |
 | **TC-04** | Shared vehicle unlock (`IN_USE`), reject concurrent rental, dock return, and actual fare settlement | `PASS` |
@@ -111,7 +111,7 @@ Expected summary output: `ALL 24/24 TEST SUITES PASSED SUCCESSFULLY!`
 4. **Shared Bikes, Issue Report & Wallet (`SCR-07`, `SCR-08`):**
    - In **Shared Bikes**, click **Unlock (30m)** on an eligible bike (`>= 30%` battery), then click **Return B4-B6 Hub** under **My Rides**.
    - Scroll down to **Report an Issue**, click **Report Issue** → submit a report.
-   - In **Wallet (`SCR-08`)**, test `< 10,000 VND` validation, click **+100,000 VND**, and inspect transaction entries.
+   - In **Wallet (`SCR-08`)**, test `< 10,000 VND` and `> 10,000,000 VND` validation, click **+100,000 VND**, and inspect transaction entries.
 
 ### B. Operator Flow (`SCR-13` → `SCR-18`)
 1. Click **Operator** in the left sidebar (automatically switches to Desktop view; use **Mobile Frame / Desktop View** in the top bar anytime).

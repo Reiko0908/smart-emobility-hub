@@ -417,8 +417,15 @@ export class AuthUserService {
     const user = this.repo.users.find((u) => u.id === userId);
     if (!user) throw new Error('User not found.');
     const numAmount = Number(amount);
-    if (isNaN(numAmount) || numAmount < 10000) {
+    if (!Number.isInteger(numAmount)) {
+      throw new Error('Top-up amount must be a whole number of VND.');
+    }
+    if (numAmount < 10000) {
       throw new Error('Minimum top-up amount is 10,000 VND.');
+    }
+    // per-transaction cap, like real e-wallets; also keeps balances far below Number.MAX_SAFE_INTEGER
+    if (numAmount > 10000000) {
+      throw new Error('Maximum top-up amount is 10,000,000 VND per transaction.');
     }
     const newBalance = user.credit(numAmount);
     const txn = {

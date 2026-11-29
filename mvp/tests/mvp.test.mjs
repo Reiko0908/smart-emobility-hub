@@ -61,6 +61,17 @@ runTest('TC-01', 'Auth & E-Wallet Top-Up Validation (UC-01, UC-10)', () => {
 
   // chặn nạp tiền dưới mức tối thiểu 10.000đ
   assert.throws(() => app.authService.topUpWallet(stu.id, 2000), /Minimum top-up amount/);
+
+  // chặn số tiền lẻ, vô cực và vượt hạn mức 10.000.000đ/lần
+  const afterValid = stu.walletBalance;
+  assert.throws(() => app.authService.topUpWallet(stu.id, 10000.75), /whole number/);
+  assert.throws(() => app.authService.topUpWallet(stu.id, '1e400'), /whole number/);
+  assert.throws(() => app.authService.topUpWallet(stu.id, 'abc'), /whole number/);
+  assert.throws(() => app.authService.topUpWallet(stu.id, '50000000000000000000'), /Maximum top-up amount/);
+  assert.throws(() => app.authService.topUpWallet(stu.id, 10000001), /Maximum top-up amount/);
+  assert.equal(stu.walletBalance, afterValid);
+  app.authService.topUpWallet(stu.id, 10000000);
+  assert.equal(stu.walletBalance, afterValid + 10000000);
 });
 
 // tc-02: vòng đời đặt chỗ đỗ xe và phát hiện trùng lịch
