@@ -21,6 +21,8 @@ const SOURCE_FILES = [
 
 function stripEsModuleSyntax(source) {
   return source
+    // chuẩn hóa xuống dòng lf tránh lỗi regex trên windows crlf
+    .replace(/\r\n/g, '\n')
     // bỏ dòng import ... from '...'
     .replace(/^\s*import\s+[\s\S]*?\s+from\s+['"][^'"]+['"]\s*;?\s*$/gm, '')
     // bỏ import không có from
@@ -57,14 +59,15 @@ fs.writeFileSync(bundlePath, bundleContent, 'utf8');
 
 const cssSrcPath = path.join(rootDir, 'src/ui/styles.css');
 const cssDistPath = path.join(distDir, 'styles.css');
-fs.copyFileSync(cssSrcPath, cssDistPath);
+const cssContent = fs.readFileSync(cssSrcPath, 'utf8').replace(/\r\n/g, '\n');
+fs.writeFileSync(cssDistPath, cssContent, 'utf8');
 
 const indexDistPath = path.join(distDir, 'index.html');
 if (fs.existsSync(indexDistPath)) {
   const assetHash = crypto
     .createHash('sha1')
     .update(bundleContent)
-    .update(fs.readFileSync(cssSrcPath))
+    .update(cssContent)
     .digest('hex')
     .slice(0, 8);
   const indexHtml = fs.readFileSync(indexDistPath, 'utf8')
