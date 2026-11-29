@@ -1862,8 +1862,8 @@ export class SmartMobilityAppUI {
             ])}
           </div>
           <div class="form-group" style="margin-bottom:16px;">
-            <label for="wallet-amount">Top-Up Amount (min 10,000 VND)</label>
-            <input type="number" id="wallet-amount" value="50000" step="10000" />
+            <label for="wallet-amount">Top-Up Amount (10,000 – 10,000,000 VND)</label>
+            <input type="number" id="wallet-amount" value="50000" min="10000" max="10000000" step="10000" />
           </div>
           <div class="action-row-2">
             <button type="button" class="btn btn-primary" onclick="window.appUI.handleTopUp()">Top Up</button>
