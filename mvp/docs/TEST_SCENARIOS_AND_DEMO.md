@@ -40,10 +40,10 @@
 ## 3. Suggested 5-Minute End-to-End Presentation Demo Sequence
 1. **Step 1 — Student Commuter Flow in Mobile App Frame (`SCR-02` → `SCR-03` → `SCR-04`)**:
    - Start as **Nguyễn Văn A (`2348192`)** on `SCR-02` (Campus Hub Map inside the iPhone X `375×812` Mobile App Frame).
-   - Go to `SCR-03`, reserve a parking slot at **Cổng A1 Lý Thường Kiệt Hub**, and show the automatic transition to `SCR-04` (`CONFIRMED`). Click **QR Check-In** (`ACTIVE`) and **QR Check-Out** (`COMPLETED`).
+   - Go to `SCR-03`, reserve a parking slot at **Cổng A1 Lý Thường Kiệt Hub**, and show the automatic transition to `SCR-04` (`CONFIRMED`). Click **Check In (Enter)** (`ACTIVE`) and **Check Out (Leave)** (`COMPLETED`).
 2. **Step 2 — Smart EV Charging & Rental (`SCR-05` → `SCR-06` → `SCR-07`)**:
-   - On `SCR-05`, submit a charging request (`28% -> 90% SoC`). Inspect the calculated **Laxity (h)**, **EDF Priority Score**, and **Priority Reason (`SR-05`)** on `SCR-06`.
-   - On `SCR-07`, click **QR Unlock (30m)** on `BK-BIKE-01`, then click **Return at B4-B6 Hub**.
+   - On `SCR-05`, submit a charging request (`28% -> 90% SoC`). Inspect the queue rank and priority note on `SCR-06`.
+   - On `SCR-07`, click **Rent Now (30m)** on `BK-BIKE-01`, then click **Return B4-B6 Hub**.
 3. **Step 3 — Field Staff Redistribution Flow in Mobile App Frame (`SCR-09` → `SCR-11`)**:
    - Click **Staff** in the sidebar Role Switcher (`Lê Hoàng C - 2275041`).
    - On `SCR-09`, click **Start Pickup (In Transit)** and **Confirm Drop-Off** on Task `RDS-4001` to rebalance 6 E-Bikes to **B4-B6 CSE Hub**.

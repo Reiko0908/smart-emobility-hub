@@ -7,6 +7,14 @@ export const UserRole = Object.freeze({
   MAINTENANCE: 'MAINTENANCE'
 });
 
+// thông số pin sạc mặc định dùng chung giữa service và giao diện ước tính giá
+export const DefaultEvChargingConfig = Object.freeze({
+  batteryCapacityKwh: 3.5,
+  combinedCurrentSoc: 30,
+  combinedTargetSoc: 80,
+  maxChargingRateKw: 3.3
+});
+
 // 3 vùng trạng thái song song của xe dùng chung (sử dụng, kỹ thuật, năng lượng)
 export const VehicleUsageState = Object.freeze({
   AVAILABLE: 'AVAILABLE',
